@@ -1,11 +1,11 @@
 ---
 layout: default
-title: Tracées hivernaux
+title: Tracés hivernaux
 permalink: /tracehiver/
 uses_map: true
 ---
 
-# Tracées hivernaux
+# Tracés hivernaux
 
 Choisis un tracé pour l'afficher sur la carte, puis télécharge le fichier GPX si tu veux l'importer dans ta montre (Garmin/Coros/Suunto), Strava, Komoot, etc.
 
@@ -38,22 +38,12 @@ Choisis un tracé pour l'afficher sur la carte, puis télécharge le fichier GPX
 </div>
 
 <script>
-const TRACES = [
-  {% for trace in site.data.gpx_traces %}
-  {
-    title:      {{ trace.title | jsonify }},
-    url:        {{ trace.file | prepend: '/assets/gpx/' | jsonify }},
-    difficulty: {{ trace.difficulty | jsonify }},
-    description:{{ trace.description | jsonify }}
-  }{% unless forloop.last %},{% endunless %}
-  {% endfor %}
-];
+/* Les tracés sont publiés depuis l'admin GPMF (GPMF.adminUrl + /api/gpx) */
+let TRACES = [];
 
 document.addEventListener('DOMContentLoaded', async function () {
 
-document.getElementById('tracesSubtitle').textContent =
-  TRACES.length + ' tracé' + (TRACES.length > 1 ? 's' : '') + ' disponible' + (TRACES.length > 1 ? 's' : '');
-
+const elSubtitle  = document.getElementById('tracesSubtitle');
 const elList      = document.getElementById('tracesList');
 const elTitle     = document.getElementById('traceTitle');
 const elStats     = document.getElementById('traceStats');
@@ -287,6 +277,11 @@ async function loadTrace(trace, btn) {
   if (btn) setActive(btn);
 
   elTitle.textContent = trace.title || trace.filename;
+
+  /* Lien partageable vers ce tracé : /tracehiver/?trace=<id> */
+  const pageUrl = new URL(location.href);
+  pageUrl.searchParams.set('trace', trace.id);
+  history.replaceState(null, '', pageUrl);
   elStats.innerHTML = '<span class="muted">Chargement…</span>';
   elElevChart.innerHTML = '';
 
@@ -306,14 +301,7 @@ async function loadTrace(trace, btn) {
     const txt = await res.text();
     gpxData = parseGpx(txt);
   } catch (err) {
-    elStats.innerHTML = `<span class="muted">Erreur : ${err.message}</span>`;
-    /* Fallback sur les données YAML si disponibles */
-    if (trace.distance_km || trace.dplus_m) {
-      elStats.innerHTML = `
-        <span class="trace-stat">📏 ${trace.distance_km ?? '—'} km</span>
-        <span class="trace-stat">⬆ ${trace.dplus_m ?? '—'} m</span>
-      `;
-    }
+    elStats.innerHTML = `<span class="muted">Erreur : ${GPMF.escapeHtml(err.message)}</span>`;
     return;
   }
 
@@ -342,27 +330,44 @@ async function loadTrace(trace, btn) {
 const difficultyLabel = { facile: '🟢 Facile', moyen: '🟡 Moyen', difficile: '🔴 Difficile' };
 
 function renderList() {
-  if (!TRACES || !TRACES.length) {
+  const esc = GPMF.escapeHtml;
+
+  elSubtitle.textContent =
+    TRACES.length + ' tracé' + (TRACES.length > 1 ? 's' : '') + ' disponible' + (TRACES.length > 1 ? 's' : '');
+
+  if (!TRACES.length) {
     elList.innerHTML = '<p class="muted">Aucun tracé disponible.</p>';
     return;
   }
 
   elList.innerHTML = TRACES.map((t, idx) => `
     <button class="trace-item" type="button" data-index="${idx}">
-      <div class="trace-title">${t.title || t.filename}</div>
-      ${t.difficulty ? `<div class="trace-item-meta">${difficultyLabel[t.difficulty] || t.difficulty}</div>` : ''}
-      ${t.description ? `<div class="trace-item-meta">${t.description}</div>` : ''}
+      <div class="trace-title">${esc(t.title || t.filename)}</div>
+      ${t.difficulty ? `<div class="trace-item-meta">${esc(difficultyLabel[t.difficulty] || t.difficulty)}</div>` : ''}
+      ${t.description ? `<div class="trace-item-meta">${esc(t.description)}</div>` : ''}
     </button>
   `).join('');
 
-  elList.querySelectorAll('.trace-item').forEach(btn => {
+  const buttons = [...elList.querySelectorAll('.trace-item')];
+  buttons.forEach(btn => {
     btn.addEventListener('click', () => loadTrace(TRACES[Number(btn.dataset.index)], btn));
   });
 
-  elList.querySelector('.trace-item')?.click();
+  /* Ouvre le tracé demandé dans l'URL (?trace=<id>), sinon le premier */
+  const wanted = new URLSearchParams(location.search).get('trace');
+  const idx = TRACES.findIndex(t => String(t.id) === wanted);
+  (buttons[idx] || buttons[0]).click();
 }
 
-renderList();
+try {
+  TRACES = (await GPMF.fetchJSON(GPMF.adminUrl + '/api/gpx')).traces || [];
+  renderList();
+} catch (err) {
+  console.error(err);
+  elSubtitle.textContent = 'Liste indisponible';
+  elList.innerHTML = '<p class="muted">Impossible de charger les tracés pour le moment. Réessaie dans quelques minutes.</p>';
+  elTitle.textContent = 'Tracés indisponibles';
+}
 
 }); // DOMContentLoaded
 </script>

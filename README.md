@@ -13,7 +13,7 @@ Définis dans `_config.yml` et injectés dans toutes les pages via `window.GPMF`
 | Variable          | Worker                                            | Rôle                                 |
 | ----------------- | ------------------------------------------------- | ------------------------------------ |
 | `worker_base_url` | `weathered-math-a354.jeremieschouwey.workers.dev` | Photos (R2) — liste dossiers, images |
-| `admin_url`       | `gpmf-admin.jeremieschouwey.workers.dev`          | Statistiques (`/api/stats`), actualités (`/api/news`) |
+| `admin_url`       | `gpmf-admin.jeremieschouwey.workers.dev`          | Statistiques (`/api/stats`), actualités (`/api/news`), tracés hiver (`/api/gpx`) |
 
 ### Sources de données par page
 
@@ -22,7 +22,7 @@ Définis dans `_config.yml` et injectés dans toutes les pages via `window.GPMF`
 | Statistiques     | API: `GPMF.adminUrl + '/api/stats'`                                              |
 | Programme        | Fichiers locaux: `assets/programme2026.fr.json` / `assets/programme2026.de.json` |
 | Photos / Accueil | API: `GPMF.workerBase + '/api/folders'` + `/api/list`                            |
-| Traces hivernaux | Fichiers locaux: `assets/gpx/` + `_data/gpx_traces.yml`                          |
+| Tracés hivernaux | API: `GPMF.adminUrl + '/api/gpx'`                                                |
 | Actualités       | Fichiers locaux: `_posts/` + API: `GPMF.adminUrl + '/api/news'`                  |
 
 ### Données statiques
@@ -32,10 +32,9 @@ Définis dans `_config.yml` et injectés dans toutes les pages via `window.GPMF`
 | `_config.yml`                  | URLs des Workers, dates clés, Strava      |
 | `_data/navigation.yml`         | Menus de navigation                       |
 | `_data/sponsors.yml`           | Liste des sponsors                        |
-| `_data/gpx_traces.yml`         | Métadonnées des tracés GPX hivernaux      |
 | `_data/programme_events.yml`   | Evénements supplémentaires du programme   |
 | `_data/groupes.yml`            | Groupes d'entraînement et leurs moniteurs |
-| `assets/gpx/`                  | Fichiers GPX des tracés                   |
+| `assets/gpx/mf/`               | Parcours GPX Morat-Fribourg (`/course/`)  |
 | `assets/documents/`            | Documents divers                          |
 | `assets/programme2026.fr.json` | Programme 20 semaines (FR)                |
 | `assets/programme2026.de.json` | Programme 20 semaines (DE)                |
@@ -78,17 +77,14 @@ Après chaque entraînement:
 - La date de début de saison est dans `_config.yml` → `programme_start_date_iso`
 - Les événements supplémentaires (non issus de l'API) restent dans `_data/programme_events.yml`
 
-### Ajouter une trace hivernal
+### Ajouter un tracé hivernal
 
-1. Copier le fichier GPX dans `assets/gpx/NOM.gpx`
-2. Ajouter une entrée dans `_data/gpx_traces.yml`:
-   ```yaml
-   - title: "Nom de la trace"
-     file: "NOM.gpx"
-     difficulty: "facile"
-     description: "..."
-   ```
-3. Commit / push → c'est live
+1. Aller sur `https://gpmf-admin.jeremieschouwey.workers.dev/gpx` et se connecter
+2. Glisser le fichier GPX, renseigner titre, difficulté et description → « Publier le tracé »
+3. C'est live immédiatement sur `/tracehiver/` (pas de commit nécessaire)
+
+Depuis l'admin, on peut aussi modifier un tracé (textes et/ou fichier), changer l'ordre d'affichage (↑ ↓) et supprimer.
+Lien direct vers un tracé : `/tracehiver/?trace=<id>` (bouton « Voir ↗ » dans l'admin).
 
 ### Ajouter des photos
 
